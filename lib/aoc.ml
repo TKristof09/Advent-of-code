@@ -42,11 +42,21 @@ end
 
 let read_to_map filename filter =
     let arr = read_to_array filename in
-    Array.foldi arr
-      ~init:(Map.empty (module Pair))
-      ~f:(fun y m line ->
-        String.foldi line ~init:m ~f:(fun x m' c ->
-            if filter c then Map.set m' ~key:(x, y) ~data:c else m'))
+    let map =
+        Array.foldi arr
+          ~init:(Map.empty (module Pair))
+          ~f:(fun y m line ->
+            String.foldi line ~init:m ~f:(fun x m' c ->
+                if filter c then Map.set m' ~key:(x, y) ~data:c else m'))
+    in
+    ((String.length arr.(0), Array.length arr), map)
+
+let read_to_hashtbl filename filter =
+    let arr = read_to_array filename in
+    let res = Hashtbl.create (module Pair) in
+    Array.iteri arr ~f:(fun y line ->
+        String.iteri line ~f:(fun x c -> if filter c then Hashtbl.set res ~key:(x, y) ~data:c));
+    ((String.length arr.(0), Array.length arr), res)
 
 let string_to_map lines filter =
     List.foldi lines
@@ -55,7 +65,16 @@ let string_to_map lines filter =
         String.foldi line ~init:m ~f:(fun x m' c ->
             if filter c then Map.set m' ~key:(x, y) ~data:c else m'))
 
+let string_to_hashtbl lines filter =
+    let res = Hashtbl.create (module Pair) in
+    List.iteri lines ~f:(fun y line ->
+        String.iteri line ~f:(fun x c -> if filter c then Hashtbl.set res ~key:(x, y) ~data:c));
+    ((String.length (List.hd_exn lines), List.length lines), res)
+
 let show_coord_map m = Printf.sprintf "%s" ([%derive.show: (Pair.t * char) list] (Map.to_alist m))
+
+let show_coord_hashtbl m =
+    Printf.sprintf "%s" ([%derive.show: (Pair.t * char) list] (Hashtbl.to_alist m))
 
 let show_binary =
     let int_size = 63 in
